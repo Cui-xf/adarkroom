@@ -16,12 +16,25 @@
 		--adr-gutter: clamp(0px, calc(100vw - 700px), 220px);
 	}
 
-	html, body {
+	html {
+		height: 100%;
+		overflow: hidden;
+		background-color: #fff;
+	}
+
+	body {
 		height: 100%;
 		margin: 0;
-		overflow: hidden;
+		/* 游戏区比屏幕宽时，可左右滑动查看右侧库存 */
+		overflow-x: auto;
+		overflow-y: hidden;
 		overscroll-behavior: none;
 		background-color: #fff;
+		scrollbar-width: none;
+	}
+
+	body::-webkit-scrollbar {
+		display: none;
 	}
 
 	body {
@@ -67,7 +80,8 @@
 		overflow-x: hidden;
 		overflow-y: auto;
 		-webkit-overflow-scrolling: touch;
-		overscroll-behavior: contain;
+		/* 纵向滚到头时不把滚动传给页面；横向留给页面左右滑动 */
+		overscroll-behavior-y: contain;
 	}
 
 	div#main::-webkit-scrollbar {
@@ -204,7 +218,7 @@
 	div#worldPanel {
 		overflow-y: auto;
 		-webkit-overflow-scrolling: touch;
-		overscroll-behavior: contain;
+		overscroll-behavior-y: contain;
 		scrollbar-width: none;
 		text-align: center;
 	}
