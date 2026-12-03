@@ -91,11 +91,6 @@
         window.location = 'browserWarning.html';
       }
 
-      // Check for mobile
-      if(Engine.isMobile()) {
-        window.location = 'mobileWarning.html';
-      }
-
       Engine.disableSelection();
 
       if(this.options.state != null) {
@@ -270,31 +265,35 @@
     },
 
     saveGame: function() {
-      if(typeof Storage != 'undefined' && localStorage) {
-        if(Engine._saveTimer != null) {
-          clearTimeout(Engine._saveTimer);
-        }
-        if(typeof Engine._lastNotify == 'undefined' || Date.now() - Engine._lastNotify > Engine.SAVE_DISPLAY){
-          $('#saveNotify').css('opacity', 1).animate({opacity: 0}, 1000, 'linear');
-          Engine._lastNotify = Date.now();
-        }
+      if(typeof Engine._lastNotify == 'undefined' || Date.now() - Engine._lastNotify > Engine.SAVE_DISPLAY){
+        $('#saveNotify').css('opacity', 1).animate({opacity: 0}, 1000, 'linear');
+        Engine._lastNotify = Date.now();
+      }
+      if(window.CloudSave && typeof CloudSave.queueSave == 'function') {
+        CloudSave.queueSave(State);
+      } else if(typeof Storage != 'undefined' && localStorage) {
         localStorage.gameState = JSON.stringify(State);
       }
     },
 
     loadGame: function() {
       try {
-        var savedState = JSON.parse(localStorage.gameState);
+        var raw = (window.CloudSave && typeof CloudSave.getLoadedSave == 'function')
+          ? CloudSave.getLoadedSave()
+          : (typeof Storage != 'undefined' && localStorage ? localStorage.gameState : null);
+        var savedState = raw ? JSON.parse(raw) : null;
         if(savedState) {
           State = savedState;
           $SM.updateOldState();
           Engine.log("loaded save!");
+          return;
         }
       } catch(e) {
-        State = {};
-        $SM.set('version', Engine.VERSION);
-        Engine.event('progress', 'new game');
+        Engine.log("save load failed: " + e);
       }
+      State = {};
+      $SM.set('version', Engine.VERSION);
+      Engine.event('progress', 'new game');
     },
 
     exportImport: function() {
@@ -372,7 +371,7 @@
     },
 
     generateExport64: function(){
-      var string64 = Base64.encode(localStorage.gameState);
+      var string64 = Base64.encode(JSON.stringify(State));
       string64 = string64.replace(/\s/g, '');
       string64 = string64.replace(/\./g, '');
       string64 = string64.replace(/\n/g, '');
@@ -393,8 +392,16 @@
       string64 = string64.replace(/\./g, '');
       string64 = string64.replace(/\n/g, '');
       var decodedSave = Base64.decode(string64);
-      localStorage.gameState = decodedSave;
-      location.reload();
+      if(window.CloudSave && typeof CloudSave.putSave == 'function') {
+        CloudSave.putSave(decodedSave).then(function() {
+          location.reload();
+        }, function() {
+          alert(_('导入失败，请检查网络后重试。'));
+        });
+      } else {
+        localStorage.gameState = decodedSave;
+        location.reload();
+      }
     },
 
     event: function(cat, act) {
@@ -426,14 +433,29 @@
     },
 
     deleteSave: function(noReload) {
-      if(typeof Storage != 'undefined' && localStorage) {
-        var prestige = Prestige.get();
-        window.State = {};
-        localStorage.clear();
+      var prestige = Prestige.get();
+      window.State = {};
+      if(window.CloudSave && typeof CloudSave.saveNow == 'function') {
+        try {
+          localStorage.removeItem('gameState');
+        } catch(e) {}
+        State = {};
         Prestige.set(prestige);
-      }
-      if(!noReload) {
-        location.reload();
+        CloudSave.saveNow(State).then(function() {
+          if(!noReload) {
+            location.reload();
+          }
+        }, function() {
+          alert(_('重置存档失败，请检查网络后重试。'));
+        });
+      } else {
+        if(typeof Storage != 'undefined' && localStorage) {
+          localStorage.clear();
+          Prestige.set(prestige);
+        }
+        if(!noReload) {
+          location.reload();
+        }
       }
     },
 
@@ -938,5 +960,9 @@ $.Dispatch = function( id ) {
 };
 
 $(function() {
-  Engine.init();
+  if(window.CloudSave && typeof CloudSave.boot == 'function') {
+    CloudSave.boot(function() { Engine.init(); });
+  } else {
+    Engine.init();
+  }
 });

@@ -1,0 +1,20 @@
+# 只把游戏静态资源上传为 Assets，排除工程/部署相关文件
+.git
+.gitignore
+.wrangler
+node_modules
+dev-server.js
+worker.js
+wrangler.jsonc
+wrangler.toml
+schema.sql
+package.json
+package-lock.json
+yarn.lock
+README.md
+contributing.md
+LICENSE.md
+doc
+tools
+.assetsignore
+.DS_Store

@@ -1,0 +1,16 @@
+{
+  "name": "adarkroom-cloud",
+  "main": "worker.js",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "adarkroom-saves",
+      "database_id": "3fc15f34-5daf-4d9c-9a67-02860728668e"
+    }
+  ]
+}
