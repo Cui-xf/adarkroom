@@ -12,7 +12,8 @@
 	var STORAGE = {
 		enabled: 'adrAutoHelper.enabled',
 		attack: 'adrAutoHelper.attack',
-		heal: 'adrAutoHelper.heal'
+		heal: 'adrAutoHelper.heal',
+		collapsed: 'adrAutoHelper.collapsed'
 	};
 	var POLL_MS = 500;
 	var TARGETS = [
@@ -32,9 +33,19 @@
 		'  border: 1px solid #555; border-radius: 4px;' +
 		'  line-height: 1.6; user-select: none;' +
 		'}' +
+		'#autoHelperPanel .ah-header {' +
+		'  display: flex; align-items: center; justify-content: space-between; gap: 8px;' +
+		'}' +
 		'#autoHelperPanel .ah-title {' +
 		'  font-weight: bold; color: #c8a45c; margin-bottom: 4px;' +
 		'}' +
+		'#autoHelperPanel .ah-header .ah-title { margin-bottom: 0; }' +
+		'#autoHelperPanel .ah-min {' +
+		'  padding: 0 6px; cursor: pointer; font: inherit; line-height: 1.2;' +
+		'  color: #c8a45c; background: transparent; border: 1px solid #555; border-radius: 3px;' +
+		'}' +
+		'#autoHelperPanel.ah-collapsed .ah-body { display: none; }' +
+		'#autoHelperPanel.ah-collapsed { min-width: 0; padding: 4px 8px; }' +
 		'#autoHelperPanel .ah-toggle {' +
 		'  display: block; width: 100%; margin-bottom: 4px;' +
 		'  padding: 2px 6px; cursor: pointer;' +
@@ -48,7 +59,17 @@
 		'#autoHelperPanel .ah-status { color: #8fbf6f; }' +
 		'#autoHelperPanel .ah-status.ah-idle { color: #c9a04a; }' +
 		'#autoHelperPanel .ah-status.ah-off { color: #888; }' +
-		'#autoHelperPanel .ah-status.ah-locked { color: #777; }';
+		'#autoHelperPanel .ah-status.ah-locked { color: #777; }' +
+		'@media (orientation: landscape) and (max-height: 560px) {' +
+		'  #autoHelperPanel {' +
+		'    left: 6px; bottom: calc(34px + 6px);' +
+		'    font-size: 11px; line-height: 1.35;' +
+		'    min-width: 116px; padding: 4px 7px;' +
+		'    max-height: calc(100dvh - 90px); overflow-y: auto;' +
+		'  }' +
+		'  #autoHelperPanel .ah-toggle { padding: 1px 4px; margin-bottom: 3px; }' +
+		'  #autoHelperPanel.ah-collapsed { padding: 3px 7px; min-width: 0; }' +
+		'}';
 
 	var Helper = {
 		enabled: true,
@@ -65,10 +86,28 @@
 			this.enabled = this.readBool(STORAGE.enabled, true);
 			this.autoAttack = this.readBool(STORAGE.attack, true);
 			this.autoHeal = this.readBool(STORAGE.heal, true);
+			this.collapsed = this.readCollapsed();
 
 			this.buildPanel();
 			this.render();
 			this.timer = setInterval(this.tick.bind(this), POLL_MS);
+		},
+
+		readCollapsed: function () {
+			try {
+				var saved = localStorage.getItem(STORAGE.collapsed);
+				if (saved !== null) {
+					return saved === '1';
+				}
+			} catch (e) { /* ignore */ }
+			// 手机（横竖屏）默认收起，避免遮挡游戏
+			return Math.min(window.innerWidth, window.innerHeight) <= 560;
+		},
+
+		writeCollapsed: function () {
+			try {
+				localStorage.setItem(STORAGE.collapsed, this.collapsed ? '1' : '0');
+			} catch (e) { /* ignore */ }
 		},
 
 		readBool: function (key, fallback) {
@@ -91,40 +130,57 @@
 			$('<style>').text(CSS).appendTo('head');
 
 			var panel = $('<div>').attr('id', 'autoHelperPanel');
-			$('<div>').addClass('ah-title').text('自动辅助').appendTo(panel);
+			var header = $('<div>').addClass('ah-header').appendTo(panel);
+			$('<span>').addClass('ah-title').text('自动辅助').appendTo(header);
+			this.minEl = $('<button>')
+				.attr('type', 'button')
+				.addClass('ah-min')
+				.text('▾')
+				.click(this.toggleCollapse.bind(this))
+				.appendTo(header);
+
+			// 可收起的内容区
+			var body = $('<div>').addClass('ah-body').appendTo(panel);
 
 			this.toggleEl = $('<button>')
 				.attr('type', 'button')
 				.addClass('ah-toggle')
 				.click(this.toggle.bind(this))
-				.appendTo(panel);
+				.appendTo(body);
 
 			for (var i = 0; i < TARGETS.length; i++) {
 				var t = TARGETS[i];
-				var row = $('<div>').addClass('ah-row').appendTo(panel);
+				var row = $('<div>').addClass('ah-row').appendTo(body);
 				$('<span>').addClass('ah-label').text(t.label + '：').appendTo(row);
 				this.statusEls[t.id] = $('<span>').addClass('ah-status').appendTo(row);
 			}
 
-			$('<div>').addClass('ah-sep').appendTo(panel);
+			$('<div>').addClass('ah-sep').appendTo(body);
 
 			this.attackToggleEl = $('<button>')
 				.attr('type', 'button')
 				.addClass('ah-toggle')
 				.click(this.toggleAttack.bind(this))
-				.appendTo(panel);
+				.appendTo(body);
 
 			this.healToggleEl = $('<button>')
 				.attr('type', 'button')
 				.addClass('ah-toggle')
 				.click(this.toggleHeal.bind(this))
-				.appendTo(panel);
+				.appendTo(body);
 
-			var combatRow = $('<div>').addClass('ah-row').appendTo(panel);
+			var combatRow = $('<div>').addClass('ah-row').appendTo(body);
 			$('<span>').addClass('ah-label').text('战斗：').appendTo(combatRow);
 			this.combatStatusEl = $('<span>').addClass('ah-status').text('待机').appendTo(combatRow);
 
+			this.panelEl = panel;
 			panel.appendTo('body');
+		},
+
+		toggleCollapse: function () {
+			this.collapsed = !this.collapsed;
+			this.writeCollapsed();
+			this.render();
 		},
 
 		toggle: function () {
@@ -146,6 +202,12 @@
 		},
 
 		render: function () {
+			if (this.panelEl) {
+				this.panelEl.toggleClass('ah-collapsed', this.collapsed);
+			}
+			if (this.minEl) {
+				this.minEl.text(this.collapsed ? '▸' : '▾');
+			}
 			if (this.toggleEl) {
 				this.toggleEl.text(this.enabled ? '开启中' : '已暂停');
 			}

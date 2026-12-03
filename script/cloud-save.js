@@ -55,15 +55,8 @@
 		'#cloudAccountGate .cs-choice {' +
 		'  margin-top: 8px; border-top: 1px solid #444; padding-top: 12px;' +
 		'}' +
-		'#cloudAccountBadge {' +
-		'  position: fixed; top: 8px; left: 8px; z-index: 1001;' +
-		'  padding: 4px 8px; font-family: Menlo, Consolas, monospace; font-size: 16px;' +
-		'  color: #999; background: rgba(20, 20, 20, 0.85);' +
-		'  border: 1px solid #444; border-radius: 4px;' +
-		'}' +
-		'#cloudAccountBadge button {' +
-		'  margin-left: 10px; padding: 2px 8px; font: inherit; font-size: 15px;' +
-		'  color: #eee; background: #2d2d2d; border: 1px solid #666; border-radius: 3px; cursor: pointer;' +
+		'#cloudAccountMenu {' +
+		'  color: #a8781f;' +
 		'}' +
 		'#cloudSessionExpired {' +
 		'  position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 1004;' +
@@ -142,11 +135,12 @@
 				self.loadedSave = (data && typeof data.save === 'string') ? data.save : null;
 				self.loaded = true;
 				self.hideGate();
-				self.buildBadge();
 				if (!self.started) {
 					self.started = true;
 					self.startGame();
 				}
+				// 菜单由 Engine.init 创建，需在启动之后再挂账号入口
+				self.buildBadge();
 			}, function (err) {
 				if (err.status === 401) {
 					self.account = null;
@@ -308,31 +302,41 @@
 				return;
 			}
 			var self = this;
-			var badge = document.createElement('div');
-			badge.id = 'cloudAccountBadge';
-
-			var label = document.createElement('span');
-			label.textContent = '账号: ' + this.account;
-
-			var btn = document.createElement('button');
-			btn.textContent = '切换';
-			btn.onclick = function () {
+			// 把账号入口并入游戏原生底部菜单栏
+			var menu = document.querySelector('.menu');
+			if (!menu) {
+				return;
+			}
+			var item = document.createElement('span');
+			item.id = 'cloudAccountMenu';
+			item.className = 'menuBtn';
+			item.textContent = '账号: ' + this.account + ' · 切换';
+			item.title = '点击切换账号';
+			item.onclick = function () {
 				self.logout();
 			};
-
-			badge.appendChild(label);
-			badge.appendChild(btn);
-			document.body.appendChild(badge);
-			this.badge = badge;
+			menu.appendChild(item);
+			this.badge = item;
 		},
 
 		logout: function () {
-			this.dirty = null;
-			this.request('POST', LOGOUT_API).then(function () {
-				location.reload();
-			}, function () {
-				location.reload();
-			});
+			var self = this;
+			if (!window.confirm('切换账号？当前进度会先同步到云端。')) {
+				return;
+			}
+			var leave = function () {
+				self.dirty = null;
+				self.request('POST', LOGOUT_API).then(function () {
+					location.reload();
+				}, function () {
+					location.reload();
+				});
+			};
+			if (window.State && typeof State === 'object') {
+				this.saveNow(State).then(leave, leave);
+			} else {
+				leave();
+			}
 		},
 
 		// ---------- 存档读写 ----------
