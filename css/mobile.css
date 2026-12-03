@@ -54,14 +54,20 @@
 		height: 100%;
 	}
 
-	/* 主游戏区作为纵向滚动容器（桌面端仍是 700px 高、不滚动） */
+	/* 主游戏区作为纵向滚动容器（桌面端仍是 700px 高、不滚动）
+	   注意：必须用 `div#outerSlider > div#main` 提高优先级，
+	   否则会被 main.css 的 `div#outerSlider > div { overflow: hidden }` 覆盖，
+	   导致手指无法滑动（只能被 JS 滚动）。 */
 	div#main {
 		height: 100%;
+		scrollbar-width: none;
+	}
+
+	div#outerSlider > div#main {
 		overflow-x: hidden;
 		overflow-y: auto;
 		-webkit-overflow-scrolling: touch;
 		overscroll-behavior: contain;
-		scrollbar-width: none;
 	}
 
 	div#main::-webkit-scrollbar {
