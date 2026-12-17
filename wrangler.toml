@@ -1,0 +1,13 @@
+name = "adarkroom-cloud"
+main = "worker/index.js"
+compatibility_date = "2026-08-08"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "adarkroom"
+database_id = "e279a4ec-546e-4990-8042-5fbc81bb08c3"

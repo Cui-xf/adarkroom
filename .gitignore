@@ -3,7 +3,8 @@
 *.mo
 *.swp
 .idea
-lang/.DS_Store
+public/lang/.DS_Store
 .DS_Store
 node_modules
-img/Thumbs.db
+.wrangler
+public/img/Thumbs.db
