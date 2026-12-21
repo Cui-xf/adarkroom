@@ -57,6 +57,9 @@
 		'perhaps silence is safer?': '也许沉默更安全？',
 		'enable audio': '开启声音',
 		'disable audio': '关闭声音',
+		'resources': '资源',
+		'collapse': '收起',
+		'expand': '展开',
 
 		'A Two-Headed Creature': '双头生物',
 		'two-headed creature': '双头生物',
@@ -146,6 +149,9 @@
 		'perhaps silence is safer?': '也許沉默更安全？',
 		'enable audio': '開啟聲音',
 		'disable audio': '關閉聲音',
+		'resources': '資源',
+		'collapse': '收起',
+		'expand': '展開',
 
 		'A Two-Headed Creature': '雙頭生物',
 		'two-headed creature': '雙頭生物',

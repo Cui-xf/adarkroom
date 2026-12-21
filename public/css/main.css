@@ -192,6 +192,37 @@ button {
 	display: block;
 }
 
+.storesToggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	height: 30px;
+	padding: 0 12px;
+	border: 0;
+	background: transparent;
+	color: var(--muted);
+	font-family: var(--font);
+	font-size: 12px;
+	line-height: 1;
+	user-select: none;
+	touch-action: manipulation;
+	cursor: pointer;
+}
+
+.storesToggle:active {
+	background: var(--panel-2);
+}
+
+.storesToggleAction {
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+#storesBar.collapsed #storesContainer {
+	display: none;
+}
+
 #storesContainer {
 	display: flex;
 	flex-direction: column;

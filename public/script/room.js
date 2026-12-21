@@ -561,6 +561,9 @@ var Room = {
 		Room.updateIncomeView();
 		Room.updateBuildButtons();
 
+		$('#storesToggle').off('click').on('click', Room.toggleStores);
+		Room.updateStoresToggle();
+
 		Room._fireTimer = Engine.setTimeout(Room.coolFire, Room._FIRE_COOL_DELAY);
 		Room._tempTimer = Engine.setTimeout(Room.adjustTemp, Room._ROOM_WARM_DELAY);
 
@@ -929,6 +932,7 @@ var Room = {
 
 		container.toggleClass('has-stores', hasStores || hasWeapons);
 		$('#storesBar').toggleClass('has-stores', hasStores || hasWeapons);
+		Room.updateStoresToggle();
 
 		if (newRow) {
 			Room.updateIncomeView();
@@ -946,6 +950,24 @@ var Room = {
 			Room.pathDiscovery = true;
 			Path.openPath();
 		}
+	},
+
+	updateStoresToggle: function () {
+		var bar = $('#storesBar');
+		var toggle = $('#storesToggle');
+		if (bar.length === 0 || toggle.length === 0) return;
+
+		var collapsed = Boolean($SM.get('config.storesCollapsed'));
+		bar.toggleClass('collapsed', collapsed);
+		toggle.attr('aria-expanded', collapsed ? 'false' : 'true');
+		$('#storesToggleLabel').text(_('resources'));
+		$('#storesToggleAction').text((collapsed ? _('expand') : _('collapse')) + (collapsed ? ' ▾' : ' ▴'));
+	},
+
+	toggleStores: function () {
+		$SM.set('config.storesCollapsed', !Boolean($SM.get('config.storesCollapsed')), true);
+		Engine.saveGame();
+		Room.updateStoresToggle();
 	},
 
 	updateIncomeView: function () {
