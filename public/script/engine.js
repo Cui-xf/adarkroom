@@ -8,7 +8,7 @@
     GAME_OVER: false,
 
     // Available game speeds selectable from the menu.
-    SPEEDS: [1, 2, 5],
+    SPEEDS: [1, 2, 5, 20],
 
     //object event types
     topics: {},
